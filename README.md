@@ -1,280 +1,285 @@
-# Trade Opportunities API 📊
+# Trade Opportunities API 📈
 
-A FastAPI service that analyzes market data and provides trade opportunity insights for specific sectors in India. Powered by **Google Gemini AI** and live web data via DuckDuckGo search.
+> Enter a market sector, extract real-time web intelligence, and generate AI-driven trade analysis instantly.
+
+![Python Version](https://img.shields.io/badge/Python-3.9%2B-blue)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.100%2B-00a67d?logo=fastapi)
+![License](https://img.shields.io/badge/License-MIT-green)
+![Status](https://img.shields.io/badge/Status-Production-success)
 
 ---
 
-## 🚀 Quick Start
+## Overview
+
+The Trade Opportunities API is a robust FastAPI service that provides real-time market analysis for Indian economic sectors. By passing a sector name, the API orchestrates a pipeline that scrapes current web data, synthesizes the findings via the Google Gemini API, and delivers a beautifully structured, comprehensive Markdown report. 
+
+## Features
+
+- **AI-Powered Analysis:** Leverages Google Gemini API to synthesize raw web data into executive-grade market reports.
+- **Real-Time Data Collection:** Scrapes and searches the web dynamically for the latest news and market data.
+- **Secure Authentication:** JWT-based user authentication and role management.
+- **Robust Rate Limiting:** Enforces strict requests-per-minute (RPM) limits on a per-user basis.
+- **Session Tracking:** In-memory session store tracks user behavior, requests, and queried sectors.
+- **Structured Validation:** Pydantic models enforce strict input sanitization and response shaping.
+- **Formatting Options:** Returns data natively as JSON or immediately as a downloadable `.md` file.
+
+## Tech Stack
+
+| Layer | Technology | Purpose |
+| --- | --- | --- |
+| **Framework** | FastAPI | High-performance async web framework |
+| **Language** | Python 3 | Core application language |
+| **AI Integration** | Google Gemini API | Synthesizing intelligence from raw market data |
+| **Auth** | PyJWT / passlib | JSON Web Tokens and password hashing |
+| **Validation** | Pydantic | Schemas for request and response validation |
+| **Server** | Uvicorn | ASGI server for production deployment |
+| **Data Collection** | httpx / BeautifulSoup | Asynchronous HTTP requests and web scraping |
+
+## System Architecture
+
+```mermaid
+graph TD
+    Client([Client]) -->|HTTP Request| FastAPI[FastAPI Application]
+    FastAPI --> Auth[Auth Middleware]
+    Auth --> RateLimiter[Rate Limiter]
+    RateLimiter --> Handler[Route Handler /analyze]
+    
+    Handler --> Collector[Data Collector]
+    Collector -->|Web Search & Scrape| Web((Web Sources))
+    
+    Handler --> Analyzer[AI Analyzer]
+    Analyzer -->|API Call| Gemini[(Google Gemini API)]
+    
+    Handler --> Store[(In-Memory Session Store)]
+    
+    Handler --> Generator[Markdown Report Generator]
+    Generator --> Response[Response Builder]
+    Response --> Client
+```
+
+## Request Lifecycle
+
+```mermaid
+sequenceDiagram
+    actor Client
+    participant API as FastAPI
+    participant Auth as Auth Layer
+    participant Rate as Rate Limiter
+    participant Col as Data Collector
+    participant Gem as Gemini API
+
+    Client->>API: GET /analyze/{sector}
+    API->>Auth: Check JWT Token
+    alt Invalid Token
+        Auth-->>API: 401 Unauthorized
+        API-->>Client: Error Response
+    end
+    
+    Auth->>Rate: Check Limits
+    alt Limit Exceeded
+        Rate-->>API: 429 Too Many Requests
+        API-->>Client: Error Response
+    end
+    
+    Rate->>API: Valid & Within Limits
+    API->>API: Validate Sector Input
+    alt Invalid Sector
+        API-->>Client: 422 Unprocessable Entity
+    end
+    
+    API->>Col: Fetch current market data for {sector}
+    Col-->>API: Array of Web Snippets & Articles
+    
+    API->>Gem: Dispatch data for AI analysis
+    Gem-->>API: Structured Market Insights
+    
+    API->>API: Generate Markdown Report
+    API-->>Client: 200 OK (JSON or .md format)
+```
+
+## Project Structure
+
+```text
+.
+├── app/
+│   ├── __init__.py          
+│   ├── main.py              # Application entry point, lifespan, & routing
+│   ├── auth.py              # JWT authentication & user management logic
+│   ├── config.py            # Environment configuration & settings
+│   ├── middleware.py        # Security headers & request logging
+│   ├── models.py            # Pydantic schemas (Request/Response shapes)
+│   ├── rate_limiter.py      # User rate limiting logic & state
+│   ├── session.py           # In-memory session tracking & metric storage
+│   └── services/
+│       ├── ai_analyzer.py   # Google Gemini API integration and prompting
+│       ├── data_collector.py# Web scraping & realtime data fetching
+│       └── report_generator.py # Formats AI output into clean Markdown
+├── tests/                   # Pytest suite (Unit & Integration tests)
+├── requirements.txt         # Project dependencies
+├── .env.example             # Template for required environment variables
+└── README.md                # Project documentation
+```
+
+## Getting Started
 
 ### Prerequisites
+- Python 3.9+
+- A Google Gemini API Key
 
-- **Python 3.11+**
-- **Google Gemini API Key** — [Get one free](https://aistudio.google.com/apikey)
+### Installation
 
-### 1. Clone & Setup
+1. **Clone the repository**
+   ```bash
+   git clone https://github.com/your-username/trade-opportunities-api.git
+   cd trade-opportunities-api
+   ```
 
-```bash
-cd assignment
+2. **Create and activate a virtual environment**
+   ```bash
+   python -m venv venv
+   source venv/bin/activate  # On Windows: venv\Scripts\activate
+   ```
 
-# Create virtual environment
-python -m venv venv
+3. **Install dependencies**
+   ```bash
+   pip install -r requirements.txt
+   ```
 
-# Activate (Windows)
-.\venv\Scripts\activate
+4. **Configure environment variables**
+   ```bash
+   cp .env.example .env
+   ```
+   
+   Here is the template for `.env.example`:
+   ```dotenv
+   # Google Gemini API Key (Required for AI analysis)
+   GEMINI_API_KEY=your_gemini_api_key_here
+   
+   # JWT Secret for Auth (Change this in production)
+   JWT_SECRET=super-secret-key-change-in-production-2024
+   
+   # Rate Limiting (Requests per minute, per user)
+   RATE_LIMIT_RPM=10
+   
+   # Debug Mode (Set to false in production)
+   DEBUG=true
+   ```
 
-# Activate (macOS/Linux)
-source venv/bin/activate
-```
+5. **Run the server**
+   ```bash
+   uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+   ```
 
-### 2. Install Dependencies
+## Configuration
 
-```bash
-pip install -r requirements.txt
-```
+Control the application's behavior via `.env`.
 
-### 3. Configure Environment
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `GEMINI_API_KEY` | **Yes** | `None` | Key for Google Gemini API data synthesis |
+| `JWT_SECRET` | **Yes** | `None` | Cryptographic secret for signing JWTs |
+| `RATE_LIMIT_RPM` | No | `10` | Maximum requests permitted per minute per user |
+| `DEBUG` | No | `false` | Enables absolute traceback exposure on 500 errors |
 
-```bash
-# Copy the example env file
-copy .env.example .env   # Windows
-# cp .env.example .env   # macOS/Linux
-
-# Edit .env and add your Gemini API key
-# GEMINI_API_KEY=your_actual_key_here
-```
-
-### 4. Run the Server
-
-```bash
-uvicorn app.main:app --reload --port 8000
-```
-
-The API will be available at `http://localhost:8000`
-
----
-
-## 📖 API Documentation
-
-Once running, visit:
-- **Swagger UI**: [http://localhost:8000/docs](http://localhost:8000/docs)
-- **ReDoc**: [http://localhost:8000/redoc](http://localhost:8000/redoc)
-
----
-
-## 🔑 Authentication (JWT)
-
-The API uses **JWT (JSON Web Token)** authentication. All protected endpoints require a valid token.
-
-### Login Flow
-
-```
-POST /auth/login  →  JWT Token  →  Use in Authorization header
-```
-
-### Step 1: Login
-
-```bash
-curl -X POST http://localhost:8000/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"username": "admin", "password": "admin123"}'
-```
-
-Response:
-```json
-{
-  "access_token": "eyJhbGciOi...",
-  "token_type": "bearer",
-  "expires_in": 3600
-}
-```
-
-### Step 2: Use Token
-
-Pass the token in the `Authorization` header for all protected endpoints:
-
-```bash
-curl -H "Authorization: Bearer eyJhbGciOi..." \
-     http://localhost:8000/analyze/pharmaceuticals
-```
-
-### Demo Accounts
-
-| Username | Password | Role |
-|----------|----------|------|
-| `admin` | `admin123` | Admin |
-| `analyst` | `analyst123` | Analyst |
-| `demo` | `demo1234` | Viewer |
-
-### Token Details
-- **Algorithm**: HS256
-- **Expiry**: 60 minutes (configurable)
-- **Payload**: `sub` (username), `role`, `exp`, `iat`, `jti`
-
----
-
-## 📊 Main Endpoint
+## API Documentation
 
 ### `GET /analyze/{sector}`
 
-Analyze trade opportunities for a given Indian market sector.
+Analyzes trade opportunities and market state for a given Indian economic sector.
 
-**Authentication required:** Bearer token in Authorization header.
+**Path Parameters:**
+- `sector` (string): The market sector to analyze (e.g., `pharmaceuticals`, `fintech`). Must only contain alphanumeric characters and hyphens.
 
-```bash
-# Full flow
-TOKEN=$(curl -s -X POST http://localhost:8000/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"username":"admin","password":"admin123"}' | python -c "import sys,json; print(json.load(sys.stdin)['access_token'])")
+**Query Parameters:**
+- `format` (string): Output format. `json` (returns JSON payload) or `markdown` (downloads .md file directly). Default is `markdown`.
 
-curl -H "Authorization: Bearer $TOKEN" \
-     http://localhost:8000/analyze/pharmaceuticals
-```
+**Request Headers:**
+- `Authorization`: `Bearer <your_jwt_token>`
 
-### Available Sectors
-
-```
-pharmaceuticals, technology, agriculture, textiles, automotive,
-chemicals, energy, infrastructure, financial-services, fmcg,
-healthcare, manufacturing, mining, real-estate, telecommunications,
-defense, e-commerce, renewable-energy, food-processing, logistics
-```
-
-Custom sector names are also accepted.
-
-### Response Format
-
-**By default**, this endpoint downloads a complete **markdown document** (`trade_report_{sector}.md`) that can be viewed in any markdown editor.
-
-If you prefer a JSON response, append `?format=json` to the URL:
-
-```bash
-curl -H "Authorization: Bearer $TOKEN" \
-     "http://localhost:8000/analyze/pharmaceuticals?format=json"
-```
-
-Which returns:
+**Success Response (200 OK) - `format=json`**
 ```json
 {
   "success": true,
   "sector": "pharmaceuticals",
-  "report": "# Trade Opportunity Report: Pharmaceuticals Sector — India\n\n## Executive Summary\n...",
+  "report": "# Trade Opportunity Report: Pharmaceuticals\n\n## Executive Summary...",
   "metadata": {
     "sector": "pharmaceuticals",
     "generated_at": "2026-04-07T15:00:00Z",
-    "sources_count": 12,
-    "model_used": "llama-3.3-70b-versatile",
-    "disclaimer": "This report is AI-generated..."
+    "sources_count": 8,
+    "model_used": "gemini-1.5-pro"
   },
   "sources": [
     {
-      "title": "India Pharma Market Report 2026",
-      "url": "https://example.com/...",
-      "snippet": "The Indian pharmaceutical market..."
+      "title": "Indian Pharma Exports Hit Record Highs",
+      "url": "https://example.com/news/pharma",
+      "snippet": "Pharma exports from India grew by 15% this quarter..."
     }
   ]
 }
 ```
 
----
+**Error Responses:**
 
-## 🔒 Security Features
+| Status | Code | Meaning |
+| --- | --- | --- |
+| `401` | Unauthorized | Missing, invalid, or expired JWT token. |
+| `422` | Unprocessable Entity | Sector parameter contains invalid characters. |
+| `429` | Too Many Requests | The user exceeded the configured `RATE_LIMIT_RPM`. |
+| `500` | Internal Server Error | Scraping failure, AI provider outage, or generic fault. |
 
-| Feature | Implementation |
-|---------|---------------|
-| **Authentication** | JWT with username/password login |
-| **Password Hashing** | SHA-256 hashed (bcrypt in production) |
-| **Rate Limiting** | 10 requests/minute per user (sliding window) |
-| **Input Validation** | Pydantic models + regex sanitization |
-| **Security Headers** | X-Content-Type-Options, X-Frame-Options, HSTS, etc. |
-| **CORS** | Configurable cross-origin resource sharing |
-| **Error Handling** | Standardized error responses, no stack traces in production |
-| **Request Logging** | All requests logged with timing + request ID |
+## Security Design
 
----
+- **Authentication:** Secures all core endpoints via JSON Web Tokens (JWT). Users must retrieve a token via `/auth/login` and pass it via the `Authorization: Bearer` header. Tokens have an expiration time to limit compromised session windows.
+- **Rate Limiting:** Enforced at the middleware level on a user ID (JWT sub claim) basis to prevent API abuse and cost overruns from the Gemini API. Exceeding the window limit generates a `429 Too Many Requests` with a `Retry-After` header.
+- **Input Validation:** The `{sector}` path parameter is strictly filtered via Pydantic using Regex to allow only alphanumeric characters, spaces, and hyphens up to a strict length limit. This nullifies path-traversal and injection attacks into the scraping pipeline.
 
-## 🏗 Architecture
+## Error Handling
 
-```
-┌─────────────────────────────────────────────────┐
-│                   API Layer                      │
-│  FastAPI + JWT Auth + Rate Limiter + Sessions    │
-└──────────────────────┬──────────────────────────┘
-                       │
-┌──────────────────────▼──────────────────────────┐
-│                Service Layer                     │
-│  AI Analyzer (Gemini) + Report Generator         │
-└──────────────────────┬──────────────────────────┘
-                       │
-┌──────────────────────▼──────────────────────────┐
-│                 Data Layer                        │
-│  DuckDuckGo Search + Web Scraping (httpx + BS4)  │
-└─────────────────────────────────────────────────┘
-```
+Standardized JSON error structures are returned for all exception paths.
 
-### Project Structure
+| Scenario | HTTP Status | Response Body Shape |
+| --- | --- | --- |
+| Malformed input | `422` | `{"success": false, "error": "Validation error", "detail": [...]}` |
+| No Auth Token | `401` | `{"success": false, "error": "Not authenticated", "detail": null}` |
+| Limit Exceeded | `429` | `{"success": false, "error": "Rate limit exceeded", "detail": null}` |
+| Downstream API Outage | `500` | `{"success": false, "error": "Internal server error", "detail": "Generation failed"}` |
 
-```
-assignment/
-├── app/
-│   ├── __init__.py           # Package init
-│   ├── main.py               # FastAPI app, endpoints, middleware setup
-│   ├── config.py             # Pydantic settings (env-based)
-│   ├── auth.py               # JWT authentication (login → token)
-│   ├── rate_limiter.py       # Sliding window rate limiter (in-memory)
-│   ├── models.py             # Pydantic request/response models
-│   ├── session.py            # In-memory session tracking
-│   ├── middleware.py         # Security headers + request logging
-│   └── services/
-│       ├── __init__.py
-│       ├── data_collector.py # DuckDuckGo search + web scraping
-│       ├── ai_analyzer.py    # Google Gemini integration
-│       └── report_generator.py # Markdown report assembly
-├── tests/
-│   ├── __init__.py
-│   └── test_api.py           # API endpoint tests
-├── requirements.txt
-├── .env.example
-├── .gitignore
-└── README.md
+## Sample Output
+
+*Below is an example of the generated Markdown returned for the sector `pharmaceuticals`.*
+
+```markdown
+# Trade Opportunity Report: Pharmaceuticals
+
+## Executive Summary
+The Indian pharmaceutical sector is experiencing tremendous tailwinds driven by rising domestic demand and expanding global export markets. The sector is positioned for continued growth propelled by increasing investments in R&D and highly favorable government PLI (Production Linked Incentive) policies.
+
+## Top Opportunities
+- **Active Pharmaceutical Ingredients (APIs):** Heavy government subsidies for domestic API manufacturing aim to reduce reliance on foreign markets, presenting highly lucrative CAPEX opportunities.
+- **Biosimilars & Complex Generics:** Strong pipeline potential targeting developed markets that are currently facing a wave of patent cliffs.
+- **Contract Research and Manufacturing (CRAMS):** India continues its dominance as the preferred destination for global pharma outsourcing due to an skilled and cost-efficient workforce.
+
+## Risks
+- **Regulatory Hurdles:** Stringent compliance requirements from the US FDA and EMA. Failure to comply can result in severe import bans.
+- **Supply Chain Dependency:** Over-reliance on imported Key Starting Materials (KSMs) makes operations sensitive to geopolitical shocks.
+- **Pricing Pressures:** Highly competitive domestic pricing combined with government-regulated price control frameworks can impact margins.
+
+## Market Trends
+- Increasing adoption of digital health technologies and AI in expediting early-stage drug discovery.
+- Sustained shift towards specialized, high-margin precision therapies over traditional mass-market generics.
+
+## Recommendations
+- Aggressively diversify supply chains to mitigate risks associated with KSM import dependencies.
+- Re-allocate capital towards advanced R&D to build a robust pipeline addressing approaching global patent cliffs.
+- Maintain persistent, proactive audits to ensure strict adherence to international standard compliance.
 ```
 
----
+## Development Notes / Assumptions
 
-## 🧪 Running Tests
+- **Scraping Limitations:** Web scrapers (`BeautifulSoup`) can break dynamically if target page structures change. The codebase assumes best-effort scraping with timeout fallbacks so the application degrades gracefully.
+- **Statelessness Limitation:** Currently, session states and rate limit metrics are held in-memory. In a multi-worker production deployment, this would cause drift. Moving forward, this will be migrated to a centralized Redis cache.
+- **AI Token Limits:** The prompts and concatenated scrapes are forcibly truncated prior to the Gemini API call to guarantee they do not exceed context window restrictions.
 
-```bash
-pytest tests/ -v
-```
+## License
 
----
-
-## 🛠 API Endpoints
-
-| Method | Path | Auth | Description |
-|--------|------|------|-------------|
-| `GET` | `/health` | ❌ | Health check |
-| `POST` | `/auth/login` | ❌ | Login → JWT token |
-| `GET` | `/sectors` | ❌ | List available sectors |
-| `GET` | `/analyze/{sector}` | ✅ | Analyze sector opportunities |
-| `GET` | `/session` | ✅ | View session statistics |
-
----
-
-## ⚙️ Configuration
-
-All settings are configurable via environment variables (`.env` file):
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `GEMINI_API_KEY` | — | Google Gemini API key (required) |
-| `JWT_SECRET` | auto-generated | Secret for JWT signing |
-| `JWT_EXPIRY_MINUTES` | `60` | Token expiry time |
-| `RATE_LIMIT_RPM` | `10` | Max requests per minute |
-| `SESSION_TTL_MINUTES` | `120` | Session auto-cleanup time |
-| `DEBUG` | `false` | Enable debug mode |
-
----
-
-## 📝 License
-
-This project is for educational/assignment purposes.
+This project is licensed under the MIT License. See the `LICENSE` file for details.
