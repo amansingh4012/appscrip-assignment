@@ -123,15 +123,10 @@ sequenceDiagram
 ## Getting Started
 
 ### Prerequisites
-- Python 3.9+
-- A Google Gemini API Key
+- Python 3.11+
+- Google Gemini API Key
 
-<<<<<<< HEAD
 ### Installation
-=======
-- **Python 3.11+**
-- **Groq API Key** — [Get one free](https://console.groq.com/keys)
->>>>>>> 87be34d59d39af15bfc1179c00264700b6a6ad3a
 
 1. **Clone the repository**
    ```bash
@@ -188,6 +183,86 @@ Control the application's behavior via `.env`.
 
 ## API Documentation
 
+### `GET /health`
+System health check endpoint.
+
+**Success Response (200 OK)**
+```json
+{
+  "status": "healthy",
+  "version": "1.0.0",
+  "timestamp": "2026-04-07T15:00:00Z"
+}
+```
+
+### `POST /auth/signup`
+Register a new user account.
+
+**Request Body (`application/json`)**
+```json
+{
+  "username": "johndoe",
+  "password": "securepassword123"
+}
+```
+
+**Success Response (201 Created)**
+```json
+{
+  "message": "User registered successfully",
+  "username": "johndoe",
+  "role": "user"
+}
+```
+
+### `POST /auth/login`
+Authenticate to receive a JWT access token.
+
+**Request Body (`application/json`)**
+```json
+{
+  "username": "johndoe",
+  "password": "securepassword123"
+}
+```
+
+**Success Response (200 OK)**
+```json
+{
+  "access_token": "eyJhbGciOiJIUzUXOi...",
+  "token_type": "bearer",
+  "expires_in": 3600
+}
+```
+
+### `GET /sectors`
+List all predefined sectors natively supported by the internal logic (though custom sectors are allowed).
+
+**Success Response (200 OK)**
+```json
+{
+  "sectors": ["pharmaceuticals", "fintech", "..."],
+  "note": "Custom sector names are also accepted in the /analyze endpoint."
+}
+```
+
+### `GET /session`
+Retrieves information regarding the current user's active session, including request counts and queried sectors.
+
+**Request Headers:**
+- `Authorization`: `Bearer <your_jwt_token>`
+
+**Success Response (200 OK)**
+```json
+{
+  "session_id": "usr_abcdef123",
+  "request_count": 5,
+  "sectors_queried": ["pharmaceuticals", "fintech"],
+  "created_at": "2026-04-07T15:00:00Z",
+  "last_request_at": "2026-04-07T15:30:00Z"
+}
+```
+
 ### `GET /analyze/{sector}`
 
 Analyzes trade opportunities and market state for a given Indian economic sector.
@@ -223,12 +298,12 @@ Analyzes trade opportunities and market state for a given Indian economic sector
 }
 ```
 
-**Error Responses:**
+**Common API Error Responses:**
 
 | Status | Code | Meaning |
 | --- | --- | --- |
 | `401` | Unauthorized | Missing, invalid, or expired JWT token. |
-| `422` | Unprocessable Entity | Sector parameter contains invalid characters. |
+| `422` | Unprocessable Entity | Parameter validation failed (e.g., sector format). |
 | `429` | Too Many Requests | The user exceeded the configured `RATE_LIMIT_RPM`. |
 | `500` | Internal Server Error | Scraping failure, AI provider outage, or generic fault. |
 
