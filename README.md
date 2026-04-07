@@ -126,7 +126,12 @@ sequenceDiagram
 - Python 3.9+
 - A Google Gemini API Key
 
+<<<<<<< HEAD
 ### Installation
+=======
+- **Python 3.11+**
+- **Groq API Key** — [Get one free](https://console.groq.com/keys)
+>>>>>>> 87be34d59d39af15bfc1179c00264700b6a6ad3a
 
 1. **Clone the repository**
    ```bash
