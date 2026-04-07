@@ -9,7 +9,7 @@ A FastAPI service that analyzes market data and provides trade opportunity insig
 ### Prerequisites
 
 - **Python 3.11+**
-- **Google Gemini API Key** — [Get one free](https://aistudio.google.com/apikey)
+- **Groq API Key** — [Get one free](https://console.groq.com/keys)
 
 ### 1. Clone & Setup
 
