@@ -143,6 +143,16 @@ Custom sector names are also accepted.
 
 ### Response Format
 
+**By default**, this endpoint downloads a complete **markdown document** (`trade_report_{sector}.md`) that can be viewed in any markdown editor.
+
+If you prefer a JSON response, append `?format=json` to the URL:
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" \
+     "http://localhost:8000/analyze/pharmaceuticals?format=json"
+```
+
+Which returns:
 ```json
 {
   "success": true,
@@ -152,7 +162,7 @@ Custom sector names are also accepted.
     "sector": "pharmaceuticals",
     "generated_at": "2026-04-07T15:00:00Z",
     "sources_count": 12,
-    "model_used": "gemini-2.0-flash",
+    "model_used": "llama-3.3-70b-versatile",
     "disclaimer": "This report is AI-generated..."
   },
   "sources": [
@@ -164,8 +174,6 @@ Custom sector names are also accepted.
   ]
 }
 ```
-
-The `report` field contains a complete **markdown document** that can be saved as a `.md` file.
 
 ---
 

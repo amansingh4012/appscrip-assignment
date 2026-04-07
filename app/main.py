@@ -259,8 +259,8 @@ async def analyze_sector(
     response: Response,
     user: dict = Depends(get_current_user),
     format: str = Query(
-        default="json",
-        description="Response format: 'json' (default) or 'markdown' (downloads .md file)",
+        default="markdown",
+        description="Response format: 'markdown' (default, downloads .md file) or 'json'",
         pattern="^(json|markdown)$",
     ),
 ):
@@ -271,15 +271,15 @@ async def analyze_sector(
     1. Validate & sanitize sector input
     2. Check rate limits
     3. Search for current market data
-    4. Analyze with Gemini AI
+    4. Analyze with Groq AI
     5. Generate structured markdown report
 
     **Authentication required:** Pass JWT token as `Bearer <token>` in Authorization header.
     Get a token from `POST /auth/login` with valid credentials.
 
     **Format options:**
-    - `?format=json` — (default) returns JSON with report, metadata, sources
-    - `?format=markdown` — downloads the report as a `.md` file
+    - `?format=markdown` — (default) downloads the report as a `.md` file
+    - `?format=json` — returns JSON with report, metadata, sources
     """
     start_time = time.time()
     user_id = user.get("sub", "unknown")
